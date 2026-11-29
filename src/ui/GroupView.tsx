@@ -176,9 +176,9 @@ export default function GroupView({
       ) : (
         <ul className="dotlist list-none m-0 p-0">
           {questions.map((question) => (
-            <li key={question.id}>
+            <li key={question.id} className="flex items-center gap-[10px]">
               <button
-                className="row flex w-full items-baseline gap-[14px] py-[15px] text-left"
+                className="row flex min-w-0 flex-1 items-baseline gap-[14px] py-[15px] text-left"
                 type="button"
                 onClick={() => navigate({
                   name: 'question', questionId: question.id,
@@ -194,6 +194,16 @@ export default function GroupView({
                 <span className="meta flex-none text-t13_5 text-mute num w-[74px] text-right">
                   {question.correctCount} 对 {question.wrongCount} 错
                 </span>
+              </button>
+              <button
+                className="btn btn-small btn-tap flex-none"
+                type="button"
+                onClick={() => navigate({
+                  name: 'single', questionId: question.id,
+                  groupId, from: 'group',
+                })}
+              >
+                练这一题
               </button>
             </li>
           ))}

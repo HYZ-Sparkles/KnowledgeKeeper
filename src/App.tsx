@@ -15,6 +15,7 @@ import GroupView from './ui/GroupView';
 import ImportView from './ui/ImportView';
 import PracticeView from './ui/PracticeView';
 import QuestionPage from './ui/QuestionPage';
+import SinglePracticeView from './ui/SinglePracticeView';
 import { rulerCells, rulerNote } from './ui/scheduleCopy';
 import Toast from './ui/Toast';
 
@@ -101,6 +102,17 @@ export default function App({ core }: { core: Core }) {
             <PracticeView
               core={core}
               groupId={effectiveRoute.groupId}
+              groups={groups ?? []}
+              refreshGroups={refresh}
+              onItemChange={setPracticeItem}
+              showToast={showToast}
+            />
+          ) : effectiveRoute.name === 'single' ? (
+            <SinglePracticeView
+              core={core}
+              questionId={effectiveRoute.questionId}
+              groupId={effectiveRoute.groupId}
+              from={effectiveRoute.from}
               groups={groups ?? []}
               refreshGroups={refresh}
               onItemChange={setPracticeItem}
@@ -212,9 +224,9 @@ function RightRail({
   group: GroupSummary | null;
   meta: LibraryMeta | null;
 }) {
-  if (route.name === 'practice') {
-    // No current question (loading, empty group, or the finished block): the
-    // rail describes one question, so it has nothing to say.
+  if (route.name === 'practice' || route.name === 'single') {
+    // No current question (loading, finished block or a missing question):
+    // the rail describes one question, so it has nothing to say.
     if (!practiceItem) return <aside className="rail-right" />;
     const schedule = practiceItem.schedule;
     return (

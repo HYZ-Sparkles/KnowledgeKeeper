@@ -98,6 +98,14 @@ export default function QuestionPage({
         </span>
         <span>·</span>
         <span>{question.favorite ? '已收藏' : '未收藏'}</span>
+        <span className="grow" />
+        <button className="btn btn-small btn-tap" type="button"
+          onClick={() => navigate({
+            name: 'single', questionId,
+            groupId: question.groupId, from: 'question',
+          })}>
+          练这一题
+        </button>
       </p>
       <hr className="hairline" />
       <QuestionForm
