@@ -67,16 +67,15 @@ export default function PracticeView({
     return outcome;
   }
 
-  function toggleFavorite() {
+  async function toggleFavorite(next: boolean): Promise<QuestionView> {
     const item = items?.[index];
-    if (!item) return;
-    void core.setFavorite(item.id, !item.favorite).then((updated) => {
-      setItems((prev) => prev?.map((roundItem, position) =>
-        position === index
-          ? { ...roundItem, favorite: updated.favorite }
-          : roundItem) ?? null);
-      showToast(updated.favorite ? '已收藏' : '已取消收藏');
-    });
+    if (!item) throw new Error('题目不存在');
+    const updated = await core.setFavorite(item.id, next);
+    setItems((prev) => prev?.map((roundItem, position) =>
+      position === index
+        ? { ...roundItem, favorite: updated.favorite }
+        : roundItem) ?? null);
+    return updated;
   }
 
   function next() {
@@ -144,6 +143,7 @@ export default function PracticeView({
             item={item}
             onSubmit={submitAnswer}
             onToggleFavorite={toggleFavorite}
+            showToast={showToast}
             actions={nextAction}
           />
         </>

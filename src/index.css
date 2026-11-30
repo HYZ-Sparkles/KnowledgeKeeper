@@ -354,6 +354,8 @@
 @media (max-width: 960px) {
   .shell { grid-template-columns: 198px minmax(0, 1fr); }
   .rail-right { display: none; }
+  /* 竖屏给题干让位：排期与对错次数在题目页仍能看到。 */
+  .qrow-meta { display: none; }
 }
 @media (max-width: 760px) {
   .two { grid-template-columns: 1fr; }

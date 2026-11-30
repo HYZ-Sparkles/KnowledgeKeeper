@@ -109,10 +109,9 @@ export default function App({ core }: { core: Core }) {
             />
           ) : effectiveRoute.name === 'single-practice' ? (
             <SinglePracticeView
+              key={effectiveRoute.questionId}
               core={core}
-              questionId={effectiveRoute.questionId}
-              groupId={effectiveRoute.groupId}
-              from={effectiveRoute.from}
+              route={effectiveRoute}
               groups={groups ?? []}
               refreshGroups={refresh}
               onItemChange={setPracticeItem}

@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Core } from '../core';
 import type {
   GroupSummary, QuestionView, SubmittedAnswer, SubmitResult,
 } from '../core/types';
-import { navigate, type SinglePracticeSource } from '../router';
+import { navigate, type Route } from '../router';
 import Breadcrumb from './Breadcrumb';
 import QuestionCard from './QuestionCard';
 
@@ -11,35 +11,39 @@ import QuestionCard from './QuestionCard';
  * 只含一道题的练习：不属于任何一轮，没有本轮位置与下一题。
  * 作答与收藏都走应用核心，反馈后重新读取单题刷新排期与对错次数。
  */
+type SinglePracticeRoute = Extract<Route, { name: 'single-practice' }>;
+
 export default function SinglePracticeView({
-  core, questionId, groupId, from, groups, refreshGroups,
-  onItemChange, showToast,
+  core, route, groups, refreshGroups, onItemChange, showToast,
 }: {
   core: Core;
-  questionId: string;
-  groupId: string;
-  from: SinglePracticeSource;
+  route: SinglePracticeRoute;
   groups: GroupSummary[];
   refreshGroups: () => Promise<void>;
   onItemChange: (item: QuestionView | null) => void;
   showToast: (message: string) => void;
 }) {
+  const { questionId, groupId, from } = route;
   const [question, setQuestion] = useState<QuestionView | null>(null);
   const [missing, setMissing] = useState(false);
   const [attemptNo, setAttemptNo] = useState(0);
   const groupName = groups.find((g) => g.group.id === groupId)?.group.name ?? '分组';
 
-  const load = useCallback(() => {
-    setQuestion(null);
+  // 路由切换或「再练一次」都重新读取；active 防止晚到的读取覆盖新题目。
+  useEffect(() => {
+    let active = true;
     setMissing(false);
     onItemChange(null);
     void core.getQuestion(questionId).then(
-      (found) => { setQuestion(found); onItemChange(found); },
-      () => { setMissing(true); },
+      (found) => {
+        if (!active) return;
+        setQuestion(found);
+        onItemChange(found);
+      },
+      () => { if (active) setMissing(true); },
     );
-  }, [core, questionId, onItemChange]);
-
-  useEffect(() => { load(); }, [load]);
+    return () => { active = false; };
+  }, [core, questionId, onItemChange, attemptNo]);
 
   function leave() {
     onItemChange(null);
@@ -50,26 +54,27 @@ export default function SinglePracticeView({
 
   async function submitAnswer(answer: SubmittedAnswer): Promise<SubmitResult> {
     const outcome = await core.submitAnswer(questionId, answer);
-    const refreshed = await core.getQuestion(questionId);
-    setQuestion(refreshed);
-    onItemChange(refreshed);
+    try {
+      const refreshed = await core.getQuestion(questionId);
+      setQuestion(refreshed);
+      onItemChange(refreshed);
+    } catch {
+      // 题目在此期间被删除：判定结果仍然有效，反馈照常显示。
+    }
     void refreshGroups();
     return outcome;
   }
 
-  function toggleFavorite() {
-    if (!question) return;
-    void core.setFavorite(question.id, !question.favorite).then((updated) => {
-      setQuestion(updated);
-      onItemChange(updated);
-      showToast(updated.favorite ? '已收藏' : '已取消收藏');
-      void refreshGroups();
-    });
+  async function toggleFavorite(next: boolean): Promise<QuestionView> {
+    const updated = await core.setFavorite(questionId, next);
+    setQuestion(updated);
+    onItemChange(updated);
+    void refreshGroups();
+    return updated;
   }
 
   function practiceAgain() {
     setAttemptNo((count) => count + 1);
-    load();
   }
 
   if (missing) {
@@ -115,6 +120,7 @@ export default function SinglePracticeView({
         item={question}
         onSubmit={submitAnswer}
         onToggleFavorite={toggleFavorite}
+        showToast={showToast}
         actions={actions}
       />
     </>

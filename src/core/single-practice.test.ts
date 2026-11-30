@@ -13,10 +13,21 @@ import type { QuestionInput, Random } from './types';
  * 作答 ID 也从注入的随机源取样，会推进洗牌取样点；用 fixedRandom 的
  * mark / rewind 回放到同一取样点，才能只比较队列定义有没有被改动。
  */
-function setup(iso = '2026-01-10T09:00:00Z', random: Random = fixedRandom(1)) {
+const TODAY = '2026-01-10T09:00:00Z';
+
+function setup(random: Random = fixedRandom(1)) {
   const storage = memoryAdapter();
-  const core = createCore({ storage, clock: fixedClock(iso), random });
+  const core = createCore({ storage, clock: fixedClock(TODAY), random });
   return { core, storage };
+}
+
+/** 只看某道题的作答，避免每个用例重复写同一段过滤。 */
+async function attemptsFor(
+  core: { backup(): Promise<string> }, questionId: string,
+) {
+  return (await observeBackup(core)).attempts.filter(
+    (attempt) => attempt.questionId === questionId,
+  );
 }
 
 const singleInput = (stem: string, answer: string): QuestionInput => ({
@@ -144,9 +155,7 @@ describe('应用核心 · 单题练习作答判定', () => {
       { subIndex: 0, correct: true, submitted: ['A'], correctAnswer: ['A'] },
       { subIndex: 1, correct: true, submitted: ['B'], correctAnswer: ['B'] },
     ]);
-    const attempts = (await observeBackup(core)).attempts.filter(
-      (a) => a.questionId === match.id,
-    );
+    const attempts = await attemptsFor(core, match.id);
     expect(attempts).toHaveLength(2);
     expect(attempts.map((a) => a.subIndex)).toEqual([0, 1]);
 
@@ -161,7 +170,7 @@ describe('应用核心 · 单题练习作答判定', () => {
 
 describe('应用核心 · 单题练习照常影响排期', () => {
   it('到期错题这次作答算一次复习：答对推进间隔、答错回到第 1 个间隔', async () => {
-    const { core, storage } = setup('2026-01-10T09:00:00Z');
+    const { core, storage } = setup();
     const [group] = await core.listGroups();
     const due = await core.createQuestion(
       singleInput('到期题？', 'B'), group.group.id,
@@ -179,7 +188,7 @@ describe('应用核心 · 单题练习照常影响排期', () => {
   });
 
   it('从未做错的题答错开始排期、答对不排期；完成复习后再答错重新成为错题', async () => {
-    const { core, storage } = setup('2026-01-10T09:00:00Z');
+    const { core, storage } = setup();
     const [group] = await core.listGroups();
     const fresh = await core.createQuestion(
       singleInput('新题？', 'B'), group.group.id,
@@ -209,7 +218,7 @@ describe('应用核心 · 单题练习照常影响排期', () => {
 describe('应用核心 · 单题练习前后轮保持原样', () => {
   it('重复练同一道题逐次累加作答，重新读取刷新对错次数与正确率', async () => {
     const random = fixedRandom();
-    const { core } = setup('2026-01-10T09:00:00Z', random);
+    const { core } = setup(random);
     const [group] = await core.listGroups();
     const target = await core.createQuestion(
       singleInput('反复练？', 'B'), group.group.id,
@@ -227,9 +236,7 @@ describe('应用核心 · 单题练习前后轮保持原样', () => {
     const refreshed = await core.getQuestion(target.id);
     expect([refreshed.correctCount, refreshed.wrongCount]).toEqual([2, 2]);
     expect(refreshed.schedule).toEqual({ stage: 2, dueDate: '2026-01-12' });
-    const attempts = (await observeBackup(core)).attempts.filter(
-      (a) => a.questionId === target.id,
-    );
+    const attempts = await attemptsFor(core, target.id);
     expect(attempts.map((a) => a.correct)).toEqual([true, false, false, true]);
     expect((await core.listGroups())[0].correctRate).toBe(0.5);
 
@@ -247,7 +254,7 @@ describe('应用核心 · 单题练习前后轮保持原样', () => {
 
   it('单题练习后到期错题仍在最前，队列长度与顺序不变', async () => {
     const random = fixedRandom();
-    const { core, storage } = setup('2026-01-10T09:00:00Z', random);
+    const { core, storage } = setup(random);
     const [group] = await core.listGroups();
     const older = await core.createQuestion(
       singleInput('最早到期？', 'B'), group.group.id,
@@ -273,7 +280,7 @@ describe('应用核心 · 单题练习前后轮保持原样', () => {
   });
 
   it('切换收藏只改「只看收藏」结果，排期、作答记录与轮队列不变', async () => {
-    const { core } = setup('2026-01-10T09:00:00Z');
+    const { core } = setup();
     const [group] = await core.listGroups();
     const b = await core.createQuestion(
       singleInput('乙？', 'B'), group.group.id,

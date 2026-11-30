@@ -186,12 +186,12 @@ export default function GroupView({
               >
                 <span className="qtype">{TYPE_LABELS[question.type]}</span>
                 <span className="row-title flex-1 min-w-0">{question.stem}</span>
-                <span className={`meta flex-none text-t13_5 num w-[152px] text-right ${
+                <span className={`qrow-meta meta flex-none text-t13_5 num w-[152px] text-right ${
                   isDue(question.schedule, today) ? 'text-orange' : 'text-faint'
                 }`}>
                   {scheduleRowText(question.schedule, today)}
                 </span>
-                <span className="meta flex-none text-t13_5 text-mute num w-[74px] text-right">
+                <span className="qrow-meta meta flex-none text-t13_5 text-mute num w-[74px] text-right">
                   {question.correctCount} 对 {question.wrongCount} 错
                 </span>
               </button>

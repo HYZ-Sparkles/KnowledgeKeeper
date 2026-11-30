@@ -13,8 +13,7 @@ export type Route =
 
 /** Hash router: no hash (or #home) -> home; #group/<id> -> group;
  * #question/<id> -> question; #practice/<id> -> practice;
- * #single-practice/<questionId>/<groupId>/<from> -> single-question practice
- * (the older #single/... prefix is still accepted for existing links);
+ * #single-practice/<questionId>/<groupId>/<from> -> single-question practice;
  * #import -> import; #entry -> entry; #backup -> backup. */
 export function parseHash(hash: string): Route {
   const raw = hash.replace(/^#\/?/, '');
@@ -30,7 +29,7 @@ export function parseHash(hash: string): Route {
     const parts = raw.split('/');
     return { name: 'practice', groupId: parts[1] ?? '' };
   }
-  if (raw.startsWith('single-practice/') || raw.startsWith('single/')) {
+  if (raw.startsWith('single-practice/')) {
     const parts = raw.split('/');
     return {
       name: 'single-practice',

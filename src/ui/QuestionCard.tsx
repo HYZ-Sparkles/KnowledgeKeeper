@@ -15,11 +15,12 @@ function formatLetters(letters: readonly string[]): string {
  * 不知道「轮」或「单题练习」的存在——反馈里的结束动作由调用方提供。
  */
 export default function QuestionCard({
-  item, onSubmit, onToggleFavorite, actions,
+  item, onSubmit, onToggleFavorite, showToast, actions,
 }: {
   item: QuestionView;
   onSubmit: (answer: SubmittedAnswer) => Promise<SubmitResult>;
-  onToggleFavorite: () => void;
+  onToggleFavorite: (next: boolean) => Promise<QuestionView>;
+  showToast: (message: string) => void;
   actions?: ReactNode;
 }) {
   const [picked, setPicked] = useState<string[]>([]);
@@ -53,6 +54,15 @@ export default function QuestionCard({
     });
   }
 
+  async function toggleFavorite() {
+    try {
+      const updated = await onToggleFavorite(!item.favorite);
+      showToast(updated.favorite ? '已收藏' : '已取消收藏');
+    } catch {
+      showToast('题目不存在');
+    }
+  }
+
   async function submit() {
     if (result || submitting) return;
     const subs = item.type === 'matching' ? (item.subQuestions ?? []) : [];
@@ -67,6 +77,8 @@ export default function QuestionCard({
     setSubmitting(true);
     try {
       setResult(await onSubmit(answer));
+    } catch {
+      showToast('题目不存在');
     } finally {
       setSubmitting(false);
     }
@@ -109,7 +121,7 @@ export default function QuestionCard({
           className={`favbtn ${item.favorite ? 'on' : ''}`}
           type="button"
           aria-pressed={item.favorite}
-          onClick={onToggleFavorite}
+          onClick={() => void toggleFavorite()}
         >
           <StarIcon filled={item.favorite} />
           <span>{item.favorite ? '已收藏' : '收藏'}</span>
