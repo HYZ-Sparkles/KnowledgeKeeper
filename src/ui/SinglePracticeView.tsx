@@ -89,7 +89,8 @@ export default function SinglePracticeView({
 
   const actions = (
     <div className="flex flex-wrap gap-[10px]">
-      <button className="btn btn-small btn-tap" type="button" onClick={leave}>
+      <button className="btn btn-primary btn-small btn-tap" type="button"
+        onClick={leave}>
         完成
       </button>
       <button className="btn btn-ghost btn-small btn-tap" type="button"

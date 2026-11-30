@@ -101,7 +101,7 @@ export default function QuestionPage({
         <span className="grow" />
         <button className="btn btn-small btn-tap" type="button"
           onClick={() => navigate({
-            name: 'single', questionId,
+            name: 'single-practice', questionId,
             groupId: question.groupId, from: 'question',
           })}>
           练这一题

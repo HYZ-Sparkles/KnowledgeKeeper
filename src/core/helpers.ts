@@ -1,5 +1,6 @@
 import type {
-  Attempt, Clock, Random, Schedule, StorageAdapter,
+  Attempt, Clock, Group, LibraryMeta, Question, Random, Schedule,
+  StorageAdapter,
 } from './types';
 
 /** Reusable deterministic clock for tests. */
@@ -8,14 +9,23 @@ export function fixedClock(iso: string): Clock {
   return { now: () => new Date(fixed.getTime()) };
 }
 
+/** A deterministic random that can replay a sampling point. */
+export interface RewindableRandom extends Random {
+  mark(): void;
+  rewind(): void;
+}
+
 /** Reusable deterministic random for tests (LCG with a fixed seed). */
-export function fixedRandom(seed = 1): Random {
+export function fixedRandom(seed = 1): RewindableRandom {
   let state = seed >>> 0;
+  let marked = state;
   return {
     next() {
       state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
       return state / 0x100000000;
     },
+    mark() { marked = state; },
+    rewind() { state = marked; },
   };
 }
 
@@ -23,8 +33,12 @@ export function fixedRandom(seed = 1): Random {
 export async function observeBackup(
   core: { backup(): Promise<string> },
 ): Promise<{
+  schemaVersion: number;
+  groups: Group[];
+  questions: Question[];
   schedules: Record<string, Schedule>;
   attempts: Attempt[];
+  meta: LibraryMeta;
 }> {
   return JSON.parse(await core.backup());
 }

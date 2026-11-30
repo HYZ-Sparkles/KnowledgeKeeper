@@ -199,7 +199,7 @@ export default function GroupView({
                 className="btn btn-small btn-tap flex-none"
                 type="button"
                 onClick={() => navigate({
-                  name: 'single', questionId: question.id,
+                  name: 'single-practice', questionId: question.id,
                   groupId, from: 'group',
                 })}
               >

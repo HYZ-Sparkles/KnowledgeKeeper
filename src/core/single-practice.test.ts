@@ -1,52 +1,22 @@
 import { describe, it, expect } from 'vitest';
 import { createCore } from './index';
 import {
-  fixedRandom, memoryAdapter, observeBackup,
+  fixedClock, fixedRandom, memoryAdapter, observeBackup,
 } from './helpers';
-import type { Clock, QuestionInput, Random } from './types';
+import type { QuestionInput, Random } from './types';
 
 /**
  * 单题练习的可执行契约：只穿过应用核心接口，断言可观察的返回值与状态。
  * 单题练习复用读取单题、提交作答、切换收藏三个既有能力，因此这些测试
  * 是 characterization tests——核心无需新增方法即可满足。
+ *
+ * 作答 ID 也从注入的随机源取样，会推进洗牌取样点；用 fixedRandom 的
+ * mark / rewind 回放到同一取样点，才能只比较队列定义有没有被改动。
  */
 function setup(iso = '2026-01-10T09:00:00Z', random: Random = fixedRandom(1)) {
   const storage = memoryAdapter();
-  let current = iso;
-  const clock: Clock & { set: (value: string) => void } = {
-    now: () => new Date(current),
-    set: (value) => { current = value; },
-  };
-  const core = createCore({ storage, clock, random });
-  return { core, storage, clock };
-}
-
-/** 备份是唯一可观察的完整持久化快照；用它确认没有新增轮状态字段。 */
-async function snapshot(core: { backup(): Promise<string> }) {
-  return JSON.parse(await core.backup()) as {
-    schemaVersion: number;
-    groups: unknown[];
-    questions: unknown[];
-    schedules: Record<string, unknown>;
-    attempts: unknown[];
-  };
-}
-
-/**
- * 作答 ID 也从注入的随机源取样，会推进洗牌取样点。回放到同一取样点后再
- * 开始一轮，才能只比较“队列定义有没有被单题练习改动”，而非取样次数。
- */
-function rewindableRandom(seed = 1) {
-  let state = seed >>> 0;
-  let marked = state;
-  return {
-    next() {
-      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-      return state / 0x100000000;
-    },
-    mark() { marked = state; },
-    rewind() { state = marked; },
-  };
+  const core = createCore({ storage, clock: fixedClock(iso), random });
+  return { core, storage };
 }
 
 const singleInput = (stem: string, answer: string): QuestionInput => ({
@@ -238,7 +208,7 @@ describe('应用核心 · 单题练习照常影响排期', () => {
 
 describe('应用核心 · 单题练习前后轮保持原样', () => {
   it('重复练同一道题逐次累加作答，重新读取刷新对错次数与正确率', async () => {
-    const random = rewindableRandom();
+    const random = fixedRandom();
     const { core } = setup('2026-01-10T09:00:00Z', random);
     const [group] = await core.listGroups();
     const target = await core.createQuestion(
@@ -248,7 +218,7 @@ describe('应用核心 · 单题练习前后轮保持原样', () => {
     await core.createQuestion(singleInput('丙？', 'B'), group.group.id);
     random.mark();
     const baseline = (await core.startRound(group.group.id)).map((i) => i.id);
-    const before = await snapshot(core);
+    const before = await observeBackup(core);
 
     for (const answer of [['B'], ['A'], ['A'], ['B']]) {
       await core.submitAnswer(target.id, answer);
@@ -263,7 +233,7 @@ describe('应用核心 · 单题练习前后轮保持原样', () => {
     expect(attempts.map((a) => a.correct)).toEqual([true, false, false, true]);
     expect((await core.listGroups())[0].correctRate).toBe(0.5);
 
-    const after = await snapshot(core);
+    const after = await observeBackup(core);
     expect(after.groups).toEqual(before.groups);
     expect(after.questions).toEqual(before.questions);
     expect(Object.keys(after).sort()).toEqual([
@@ -276,7 +246,7 @@ describe('应用核心 · 单题练习前后轮保持原样', () => {
   });
 
   it('单题练习后到期错题仍在最前，队列长度与顺序不变', async () => {
-    const random = rewindableRandom();
+    const random = fixedRandom();
     const { core, storage } = setup('2026-01-10T09:00:00Z', random);
     const [group] = await core.listGroups();
     const older = await core.createQuestion(
@@ -309,7 +279,7 @@ describe('应用核心 · 单题练习前后轮保持原样', () => {
       singleInput('乙？', 'B'), group.group.id,
     );
     const baseline = (await core.startRound(group.group.id)).map((i) => i.id);
-    const before = await snapshot(core);
+    const before = await observeBackup(core);
 
     const liked = await core.setFavorite(b.id, true);
     expect(liked.favorite).toBe(true);
@@ -319,7 +289,7 @@ describe('应用核心 · 单题练习前后轮保持原样', () => {
       .map((q) => q.id)).toEqual([b.id]);
     expect((await core.getQuestion(b.id)).favorite).toBe(true);
 
-    const after = await snapshot(core);
+    const after = await observeBackup(core);
     expect(after.schemaVersion).toBe(1);
     expect(after.schedules).toEqual(before.schedules);
     expect(after.attempts).toEqual(before.attempts);

@@ -107,7 +107,7 @@ export default function App({ core }: { core: Core }) {
               onItemChange={setPracticeItem}
               showToast={showToast}
             />
-          ) : effectiveRoute.name === 'single' ? (
+          ) : effectiveRoute.name === 'single-practice' ? (
             <SinglePracticeView
               core={core}
               questionId={effectiveRoute.questionId}
@@ -224,7 +224,7 @@ function RightRail({
   group: GroupSummary | null;
   meta: LibraryMeta | null;
 }) {
-  if (route.name === 'practice' || route.name === 'single') {
+  if (route.name === 'practice' || route.name === 'single-practice') {
     // No current question (loading, finished block or a missing question):
     // the rail describes one question, so it has nothing to say.
     if (!practiceItem) return <aside className="rail-right" />;
