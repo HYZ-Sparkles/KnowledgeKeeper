@@ -72,7 +72,7 @@
   - 单题练习前后，开始一轮返回的队列顺序与长度不变，到期错题仍在最前；单题练习不写任何轮状态。
   - 切换收藏后，题目列表的「只看收藏」过滤结果正确，且排期与轮队列不变。
 - **Prior art**：`practice.test.ts`（轮构建与作答判定）、`schedule.test.ts`、`due-status.test.ts`、`matching.test.ts`、`favorites.test.ts`、`question-edit.test.ts` 都穿过同一 seam 并断言可观察结果，新测试沿用其 setup 与固定依赖写法。
-- **界面行为**（入口点击与整行跳转不冲突、返回来源页、右轨切换、iPad 触控、离线可用）按 `docs/ipad-manual-checklist.md` 的方式手测，不进自动化测试。
+- **界面行为**（入口点击与整行跳转不冲突、返回来源页、右轨切换、触控与离线可用）在开发用的浏览器里人工核对，不进自动化测试；仓库不维护真机清单，iPad 由使用者直接使用时验证。
 
 ## Out of Scope
 

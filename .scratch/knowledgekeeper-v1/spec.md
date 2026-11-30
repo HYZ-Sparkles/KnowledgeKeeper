@@ -338,7 +338,7 @@ UI 只调用一个 module——应用核心。它呈现的 interface 分五组�
   - 备份往返一致；恢复后旧数据消失；上次备份时间正确
   - `commitReview` 拒绝缺答案或字母越界的草稿且不写入；`startRound` 的队列项带排期状态、对错次数、收藏
 - **Prior art**：仓库为空，无既有测试。采用 Vitest；不在 seam 上做 React 组件测试。
-- **不作为测试 seam 的部分**：React 渲染、service worker、manifest、iPad 文件选择与下载——用一份简短的 iPad 手测清单覆盖（安装到主屏、断网打开、选文件、下载备份、横竖屏切换后右轨消失而状态行仍在、对话框里弹出输入法）。
+- **不作为测试 seam 的部分**：React 渲染、service worker、manifest、文件选择与下载——在开发用的浏览器里人工核对，仓库不维护真机清单（iPad 由使用者直接使用时验证）。
 
 ## Out of Scope
 
