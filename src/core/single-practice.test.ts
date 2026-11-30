@@ -121,7 +121,7 @@ describe('应用核心 · 单题练习读取单题', () => {
 });
 
 describe('应用核心 · 单题练习作答判定', () => {
-  it('按题目 ID 提交：单选与判断精确匹配一个字母，多选按字母集合精确判定', async () => {
+  it('按题目 ID 提交：单选题与判断题精确匹配一个字母，多选题按字母集合精确判定', async () => {
     const { core } = setup();
     const [group] = await core.listGroups();
     const one = await core.createQuestion(
