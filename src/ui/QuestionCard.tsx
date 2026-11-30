@@ -10,6 +10,13 @@ function formatLetters(letters: readonly string[]): string {
   return letters.join(' ');
 }
 
+/** 只透传应用核心抛出的「题目不存在」，其余失败统一提示，避免误报。 */
+function failureText(error: unknown, fallback: string): string {
+  return error instanceof Error && error.message === '题目不存在'
+    ? error.message
+    : fallback;
+}
+
 /**
  * 题目呈现层：题型标签、题干、选项、匹配题共用选项与子题、提交行、反馈与收藏。
  * 不知道「轮」或「单题练习」的存在——反馈里的结束动作由调用方提供。
@@ -58,8 +65,8 @@ export default function QuestionCard({
     try {
       const updated = await onToggleFavorite(!item.favorite);
       showToast(updated.favorite ? '已收藏' : '已取消收藏');
-    } catch {
-      showToast('题目不存在');
+    } catch (error) {
+      showToast(failureText(error, '收藏失败，请重试'));
     }
   }
 
@@ -77,8 +84,8 @@ export default function QuestionCard({
     setSubmitting(true);
     try {
       setResult(await onSubmit(answer));
-    } catch {
-      showToast('题目不存在');
+    } catch (error) {
+      showToast(failureText(error, '提交失败，请重试'));
     } finally {
       setSubmitting(false);
     }
