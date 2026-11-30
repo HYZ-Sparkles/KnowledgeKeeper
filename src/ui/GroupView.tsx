@@ -176,7 +176,7 @@ export default function GroupView({
       ) : (
         <ul className="dotlist list-none m-0 p-0">
           {questions.map((question) => (
-            <li key={question.id} className="flex items-center gap-[10px]">
+            <li key={question.id} className="flex items-baseline gap-[10px]">
               <button
                 className="row flex min-w-0 flex-1 items-baseline gap-[14px] py-[15px] text-left"
                 type="button"
